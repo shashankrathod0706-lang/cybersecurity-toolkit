@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none';">
+  <title>CipherGuard — Password Strength Checker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-green" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>LOCAL CLIENT-SIDE ANALYSIS</span>
+      </div>
+      <h1>Cipher<span>Guard</span></h1>
+      <p class="subtitle">
+        Real-time password entropy, length, and vulnerability analysis.
+        Nothing is transmitted, stored, or logged.
+      </p>
+    </header>
+
+    <section class="checker-card" aria-labelledby="checker-heading">
+      <div class="card-top-bar">
+        <h2 id="checker-heading" class="section-label">Password Analyzer</h2>
+        <span class="privacy-pill" title="All checks run strictly in memory inside your browser">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          Zero Storage &bull; Offline
+        </span>
+      </div>
+
+      <div class="input-group">
+        <label for="password-input" class="visually-hidden">Enter password to analyze</label>
+        <div class="input-wrapper">
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </span>
+          <input
+            id="password-input"
+            type="password"
+            placeholder="Type a password or passphrase to test..."
+            autocomplete="new-password"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            aria-describedby="strength-summary"
+          >
+          <div class="input-actions">
+            <button
+              id="clear-btn"
+              type="button"
+              class="icon-btn hidden"
+              aria-label="Clear password input"
+              title="Clear input"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+            <button
+              id="toggle-visibility"
+              type="button"
+              class="icon-btn"
+              aria-label="Show password"
+              aria-pressed="false"
+              title="Show password"
+            >
+              <svg id="eye-open-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg id="eye-closed-icon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <path d="m14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="strength-meter-section" aria-live="polite">
+        <div class="strength-header">
+          <div class="strength-status">
+            <span class="status-caption">Strength Rating:</span>
+            <span id="strength-badge" class="strength-badge badge-idle">Awaiting Input</span>
+          </div>
+          <span id="score-readout" class="score-readout">0 / 100</span>
+        </div>
+
+        <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="strength-badge">
+          <div id="meter-fill" class="meter-fill"></div>
+        </div>
+
+        <div class="meter-tiers" aria-hidden="true">
+          <span data-tier="weak">Weak</span>
+          <span data-tier="medium">Medium</span>
+          <span data-tier="strong">Strong</span>
+        </div>
+
+        <p id="strength-summary" class="strength-summary">
+          Enter a password above to evaluate length, character diversity, entropy, and predictable patterns.
+        </p>
+      </div>
+
+      <div class="analysis-grid">
+        <article class="panel length-panel" aria-labelledby="length-heading">
+          <div class="panel-header">
+            <h3 id="length-heading">Length Analysis</h3>
+            <span id="length-tier-tag" class="tier-tag">0 chars</span>
+          </div>
+          <div class="length-metrics">
+            <div class="metric-box">
+              <span class="metric-value" id="char-count">0</span>
+              <span class="metric-label">Characters</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-value" id="entropy-bits">0</span>
+              <span class="metric-label">Est. Entropy (bits)</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-value metric-crack" id="crack-time">&mdash;</span>
+              <span class="metric-label">Est. Offline Crack</span>
+            </div>
+          </div>
+          <div class="length-scale" aria-hidden="true">
+            <div class="scale-labels">
+              <span>&lt;8 Risky</span>
+              <span>8&ndash;11 Basic</span>
+              <span>12&ndash;15 Good</span>
+              <span>16+ Strong</span>
+            </div>
+            <div class="scale-bar">
+              <div id="length-bar-fill" class="scale-fill"></div>
+            </div>
+          </div>
+          <p id="length-feedback" class="panel-note">
+            Aim for at least 12 characters, or 16+ characters for high-value accounts.
+          </p>
+        </article>
+
+        <article class="panel criteria-panel" aria-labelledby="criteria-heading">
+          <div class="panel-header">
+            <h3 id="criteria-heading">Character Composition</h3>
+            <span id="classes-count" class="tier-tag">0 / 4 types</span>
+          </div>
+          <ul class="criteria-list">
+            <li id="crit-length" class="crit-item" data-met="false">
+              <span class="crit-dot" aria-hidden="true"></span>
+              <span>At least 12 characters</span>
+            </li>
+            <li id="crit-lower" class="crit-item" data-met="false">
+              <span class="crit-dot" aria-hidden="true"></span>
+              <span>Lowercase letters (a&ndash;z)</span>
+            </li>
+            <li id="crit-upper" class="crit-item" data-met="false">
+              <span class="crit-dot" aria-hidden="true"></span>
+              <span>Uppercase letters (A&ndash;Z)</span>
+            </li>
+            <li id="crit-number" class="crit-item" data-met="false">
+              <span class="crit-dot" aria-hidden="true"></span>
+              <span>Numbers (0&ndash;9)</span>
+            </li>
+            <li id="crit-symbol" class="crit-item" data-met="false">
+              <span class="crit-dot" aria-hidden="true"></span>
+              <span>Special symbols (!@#$%...)</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <section class="panel suggestions-panel" aria-labelledby="suggestions-heading">
+        <div class="panel-header">
+          <h3 id="suggestions-heading">Security Mentor Recommendations</h3>
+          <span id="pattern-alert" class="pattern-alert hidden">Pattern Detected</span>
+        </div>
+        <ul id="suggestions-list" class="suggestions-list">
+          <li class="suggestion-item info">
+            <span class="suggestion-icon" aria-hidden="true">&rsaquo;</span>
+            <span>Use a unique passphrase of 4+ unrelated words or 14+ mixed characters.</span>
+          </li>
+          <li class="suggestion-item info">
+            <span class="suggestion-icon" aria-hidden="true">&rsaquo;</span>
+            <span>Avoid keyboard walks (e.g. qwerty), sequential numbers, names, or years.</span>
+          </li>
+          <li class="suggestion-item info">
+            <span class="suggestion-icon" aria-hidden="true">&rsaquo;</span>
+            <span>Never reuse passwords across sites; pair critical accounts with MFA.</span>
+          </li>
+        </ul>
+      </section>
+    </section>
+
+    <footer class="app-footer">
+      <p>
+        <strong>Privacy Guarantee:</strong> Memory-only evaluation &bull; No network calls &bull; No cookies or storage &bull; No console logging.
+      </p>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
